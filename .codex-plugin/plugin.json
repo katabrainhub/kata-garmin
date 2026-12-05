@@ -1,6 +1,6 @@
 {
   "name": "kata-garmin",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Your Garmin training and health history in a local store, for agents: workouts, sleep, HRV, Body Battery, stress, training load, trends and charts, through skills and an MCP server.",
   "author": {
     "name": "kata-garmin contributors"
