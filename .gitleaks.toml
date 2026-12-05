@@ -1,0 +1,7 @@
+# The secret scan (CI): gitleaks' default rules, allowing one exact value.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "the fake, unsigned token the tests' stand-in for Garmin's API hands out (alg none, expires 2100)"
+regexes = ['''eyJhbGciOiJub25lIn0\.eyJleHAiOjQxMDI0NDQ4MDB9\.sig''']

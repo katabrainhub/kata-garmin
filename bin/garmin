@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs kata-garmin from this folder (a checkout, or an installed plugin)
+# without building or installing it: garmin setup, auth set, import, ...
+exec python3 "$(dirname "$0")/kata-garmin.py" "$@"

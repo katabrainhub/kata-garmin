@@ -1,0 +1,31 @@
+{
+  "name": "kata-garmin",
+  "displayName": "Garmin (kata-garmin)",
+  "version": "0.9.1",
+  "description": "Your Garmin training and health history in a local store, for agents: workouts, sleep, HRV, Body Battery, stress, training load, trends and charts, through skills and an MCP server.",
+  "author": {
+    "name": "kata-garmin contributors"
+  },
+  "homepage": "https://github.com/katabrainhub/kata-garmin",
+  "repository": "https://github.com/katabrainhub/kata-garmin",
+  "license": "MIT",
+  "keywords": [
+    "garmin",
+    "training",
+    "health",
+    "sleep",
+    "hrv",
+    "endurance",
+    "charts"
+  ],
+  "mcpServers": "./mcp.json",
+  "userConfig": {
+    "api_key": {
+      "type": "string",
+      "title": "Garmin Personal API key",
+      "description": "From Garmin Connect, Settings, Personal API Token. Optional: without a key, answers stop at your export's last day; `garmin auth set` in a terminal stores one too.",
+      "sensitive": true,
+      "required": false
+    }
+  }
+}

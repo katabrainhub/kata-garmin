@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "garmin": {
+      "command": "python3",
+      "args": [
+        "./bin/kata-garmin.py",
+        "mcp"
+      ],
+      "cwd": ".",
+      "env_vars": [
+        "GARMIN_TOKEN",
+        "GARMIN_CONF",
+        "GARMIN_STORE",
+        "GARMIN_DATA"
+      ]
+    }
+  }
+}

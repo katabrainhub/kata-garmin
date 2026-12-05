@@ -1,0 +1,41 @@
+{
+  "name": "kata-garmin",
+  "version": "0.9.1",
+  "description": "Your Garmin training and health history in a local store, for agents: workouts, sleep, HRV, Body Battery, stress, training load, trends and charts, through skills and an MCP server.",
+  "author": {
+    "name": "kata-garmin contributors"
+  },
+  "homepage": "https://github.com/katabrainhub/kata-garmin",
+  "repository": "https://github.com/katabrainhub/kata-garmin",
+  "license": "MIT",
+  "keywords": [
+    "garmin",
+    "training",
+    "health",
+    "sleep",
+    "hrv",
+    "endurance",
+    "charts"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./codex.mcp.json",
+  "interface": {
+    "displayName": "Garmin (kata-garmin)",
+    "shortDescription": "Your Garmin training and health history, kept on this computer",
+    "longDescription": "Answers about your workouts, sleep, HRV, Body Battery, stress, training load and intensity from a local store of your Garmin data, with charts. Load a Garmin export once; a Garmin Personal API key keeps it current. Nothing leaves this computer except calls to Garmin.",
+    "developerName": "kata-garmin contributors",
+    "category": "Productivity",
+    "capabilities": [
+      "Read"
+    ],
+    "defaultPrompt": [
+      "How did my training go this week?",
+      "How did I sleep last night, and am I ready for a hard session?",
+      "Chart my HRV for the last 8 weeks"
+    ],
+    "brandColor": "#1D4ED8",
+    "websiteURL": "https://github.com/katabrainhub/kata-garmin",
+    "privacyPolicyURL": "https://github.com/katabrainhub/kata-garmin/blob/main/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/katabrainhub/kata-garmin/blob/main/LICENSE"
+  }
+}

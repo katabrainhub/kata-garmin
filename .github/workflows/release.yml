@@ -1,0 +1,45 @@
+# A version tag (release.sh pushes one): the tests once more, then the
+# Claude Desktop extension built here and published with the GitHub release,
+# the tag's message as its notes. Actions are pinned by digest.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # to create the release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: the tag is the package's version
+        run: |
+          version="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/kata_garmin/__init__.py)"
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME, package $version"; exit 1; }
+      - name: unit tests
+        run: python -m unittest discover -s tests
+      - name: build the Claude Desktop extension
+        run: ./build-mcpb.sh "dist/kata-garmin-${GITHUB_REF_NAME#v}.mcpb"
+      - name: publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The notes are the tag's message, read through the API (gh's --notes-from-tag refuses --repo).
+          ref="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq '.object.type + " " + .object.sha')"
+          if [ "${ref%% *}" = tag ]; then
+            gh api "repos/$GITHUB_REPOSITORY/git/tags/${ref#* }" --jq .message > notes.md
+          else
+            echo "kata-garmin ${GITHUB_REF_NAME#v}" > notes.md
+          fi
+          gh release create "$GITHUB_REF_NAME" "dist/kata-garmin-${GITHUB_REF_NAME#v}.mcpb" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "kata-garmin ${GITHUB_REF_NAME#v}" --notes-file notes.md

@@ -1,0 +1,24 @@
+.env
+DESIGN.md
+# Stores, their backups and the API token cache are personal data, and so
+# are exports, workout files and charts (their specs hold the data).
+*.db
+*.db-wal
+*.db-shm
+*.db.gz
+*.db.tmp
+*.partial
+*.before-restore-*
+.token.json
+/backups/
+/exports/
+/charts/
+/fit/
+*.fit
+*.vl.json
+*.zip
+# Build output and Python caches.
+dist/
+__pycache__/
+*.pyc
+.DS_Store

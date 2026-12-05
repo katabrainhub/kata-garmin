@@ -1,0 +1,15 @@
+{
+  "name": "kata-garmin",
+  "owner": {
+    "name": "katabrainhub",
+    "url": "https://github.com/katabrainhub"
+  },
+  "description": "kata-garmin: your Garmin data for agents.",
+  "plugins": [
+    {
+      "name": "kata-garmin",
+      "source": "./",
+      "description": "Your Garmin training and health history in a local store, with skills and an MCP server."
+    }
+  ]
+}

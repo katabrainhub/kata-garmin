@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "garmin": {
+      "command": "python3",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/bin/kata-garmin.py",
+        "mcp"
+      ],
+      "env": {
+        "GARMIN_TOKEN": "${user_config.api_key}"
+      }
+    }
+  }
+}
