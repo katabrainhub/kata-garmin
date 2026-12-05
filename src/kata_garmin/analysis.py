@@ -103,7 +103,7 @@ def load_series(conn, start: date, end: date) -> tuple[list[dict], dict]:
 ZONE_SPORTS = {"run": "RUNNING", "bike": "CYCLING"}
 
 
-def thresholds(conn) -> dict[str, dict]:
+def garmin_thresholds(conn) -> dict[str, dict]:
     """Per sport: FTP from Garmin's power zones, and lactate-threshold heart rate from its heart-rate
     zones (the sport's own when they train by threshold, else the default zones')."""
     zones = {(r["kind"], r["sport"]): r for r in conn.execute(
@@ -126,6 +126,41 @@ def thresholds(conn) -> dict[str, dict]:
     return out
 
 
+OWNER_KEYS = {"ftp": "ftp_w", "lthr": "lthr", "css": "css_s_per_100m"}
+
+
+class Thresholds:
+    """The thresholds in force per sport on a day: the owner's latest from that day back, else Garmin's."""
+
+    def __init__(self, conn):
+        self._conn = conn
+        self.garmin = garmin_thresholds(conn)
+        self.owner: dict[tuple[str, str], list] = {}
+        for r in conn.execute("SELECT kind, sport, value, date FROM thresholds ORDER BY date, threshold_id"):
+            self.owner.setdefault((r["sport"], OWNER_KEYS[r["kind"]]), []).append((r["date"], r["value"]))
+        self.sports = sorted(set(self.garmin) | {s for s, _ in self.owner})
+        self._bounds = None
+
+    def at(self, sport: str, day: str | None = None) -> dict | None:
+        t = dict(self.garmin.get(sport) or {})
+        for (s, key), rows in self.owner.items():
+            past = [r for r in rows if s == sport and (day is None or r[0] <= day)]
+            if past:
+                t[key] = past[-1][1]
+                t.setdefault("owner_set", {})[key] = past[-1][0]
+        if "lthr" in t and "resting_hr" not in t:  # an owner's threshold where Garmin's zones had none
+            if self._bounds is None:
+                self._bounds = _hr_bounds(self._conn)
+            t["resting_hr"], t["max_hr"] = self._bounds
+        return t or None
+
+
+def thresholds(conn) -> dict[str, dict]:
+    """The thresholds in force today, per sport (see Thresholds)."""
+    limits = Thresholds(conn)
+    return {s: t for s in limits.sports if (t := limits.at(s))}
+
+
 def session_stress(duration_s, avg_hr, norm_power_w, t: dict | None) -> dict | None:
     """One session's training stress, from power where there is FTP and normalized power, else heart rate."""
     if not duration_s or not t:
@@ -145,11 +180,11 @@ def session_stress(duration_s, avg_hr, norm_power_w, t: dict | None) -> dict | N
 
 def activity_stress(conn, activity_id: int) -> dict | None:
     r = conn.execute(
-        "SELECT a.sport, a.duration_s, a.avg_hr, COALESCE(a.norm_power_w, d.norm_power_w) AS np FROM activities a "
+        "SELECT a.date, a.sport, a.duration_s, a.avg_hr, COALESCE(a.norm_power_w, d.norm_power_w) AS np FROM activities a "
         "LEFT JOIN activity_detail d USING (activity_id) WHERE a.activity_id = ?", (activity_id,)).fetchone()
     if not r:
         return None
-    t = thresholds(conn).get(r["sport"])
+    t = Thresholds(conn).at(r["sport"], r["date"])  # the threshold in force that day
     stress = session_stress(r["duration_s"], r["avg_hr"], r["np"], t)
     return {**stress, "against": {k: v for k, v in t.items() if k in ("ftp_w", "lthr")}} if stress else None
 

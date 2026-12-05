@@ -15,6 +15,7 @@ mkdir -p "$staging/src" "$staging/bin"
 cp -R "$here/src/kata_garmin" "$staging/src/"
 cp "$here/bin/kata-garmin.py" "$staging/bin/"
 cp "$here/LICENSE" "$staging/"
+cp "$here/assets/icon.png" "$staging/icon.png"
 # The coach's guidance, for the MCP server's prompts, and which commit this is.
 cp "$here/skills/garmin-coach/SKILL.md" "$staging/src/kata_garmin/coach.md"
 commit="$(git -C "$here" rev-parse --short HEAD 2>/dev/null || echo unknown)"
@@ -41,6 +42,7 @@ manifest = {
                         "Shares its store and settings with kata-garmin's other installs on this computer "
                         "(`~/.config/kata-garmin`). Nothing leaves the computer except calls to Garmin.",
     "author": {"name": "kata-garmin contributors"},
+    "icon": "icon.png",
     "repository": {"type": "git", "url": "https://github.com/katabrainhub/kata-garmin.git"},
     "homepage": "https://github.com/katabrainhub/kata-garmin",
     "documentation": "https://github.com/katabrainhub/kata-garmin#readme",
@@ -79,5 +81,5 @@ EOF
 mkdir -p "$(dirname "$out")"
 out="$(cd "$(dirname "$out")" && pwd)/$(basename "$out")"  # the zip runs from the staging folder
 rm -f "$out"
-(cd "$staging" && COPYFILE_DISABLE=1 zip -qrX "$out" manifest.json pyproject.toml LICENSE bin src)
+(cd "$staging" && COPYFILE_DISABLE=1 zip -qrX "$out" manifest.json pyproject.toml LICENSE icon.png bin src)
 echo "$out"

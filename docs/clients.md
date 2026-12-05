@@ -69,10 +69,13 @@ skills, and starts the server from the plugin's folder.
 ## OpenClaw
 
 ```sh
-openclaw plugins install git:github.com/katabrainhub/kata-garmin@<version>
+openclaw plugins install kata-garmin --marketplace katabrainhub/kata-garmin --accept-capabilities
+openclaw plugins update kata-garmin --accept-capabilities     # later releases
 ```
 
-Its tools appear as `garmin__status`, `garmin__daily`, and so on.
+The repository is a Claude-compatible marketplace, which OpenClaw installs
+from (as a bundle; a plain `git:` source expects an npm package). Its tools
+appear as `garmin__status`, `garmin__daily`, and so on.
 
 Then:
 

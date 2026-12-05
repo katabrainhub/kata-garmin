@@ -9,10 +9,10 @@ DATA. Use the garmin-data and garmin-coach skills, and call these garmin tools (
 - trends (metric hrv, weeks 8)
 - trends (metric resting_hr, weeks 8)
 - signals (days 7)
-- records
+- fitness
 If a tool fails, say so in one line and use what you have.
 
-GOALS. `plan` lists the owner's goals with weeks to go. When a goal has a `brain_page` and you have a memory skill (for example `get` or `query`), read that page first. Without goals, say the review judges consistency, load and recovery only. Do not add or change goals in this job.
+GOALS. `plan` lists the owner's goals with weeks to go. When a goal has a `brain_page` and you have a memory skill (for example `get` or `query`), read that page first, and add a short "Against the plan" part: this week (`plan_week` of `plan_weeks`) as the page plans it against what was done per sport, and any retest due this week or next. Without goals, say the review judges consistency, load and recovery only. Do not add or change goals, thresholds or the plan page in this job.
 
 FORMAT. garmin-coach's "Weekly review": volume per sport against the previous four weeks, the load ratio and the intensity split, key sessions and new records, the recovery trend, against goals, and one or two focuses for next week.
 

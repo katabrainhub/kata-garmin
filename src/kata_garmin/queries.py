@@ -5,7 +5,7 @@ import sqlite3
 import time
 from datetime import date, timedelta
 
-from . import __version__, analysis, build, config, goals, store
+from . import __version__, analysis, build, config, goals, store, thresholds
 
 
 def as_of(conn, datasets) -> dict:
@@ -151,10 +151,13 @@ def nutrition(conn, start, end) -> dict:
 
 
 def daily(conn, start, end) -> list[dict]:
-    # Garmin's readiness feedback and recovery time ride along (from exports).
+    # The night's detail, the HRV baseline band, and Garmin's readiness feedback ride along.
     return rows(conn.execute(
-        "SELECT v.*, r.feedback AS readiness_feedback, r.recovery_time_min FROM v_daily_health v "
-        "LEFT JOIN v_readiness_daily r USING (date) WHERE v.date BETWEEN ? AND ? ORDER BY v.date", (start, end)))
+        "SELECT v.*, round(s.awake_s / 60.0) AS awake_min, s.feedback AS sleep_feedback, s.avg_respiration, "
+        "s.avg_sleep_stress, s.avg_spo2, h.baseline_low AS hrv_baseline_low, h.baseline_high AS hrv_baseline_high, "
+        "r.feedback AS readiness_feedback, r.recovery_time_min FROM v_daily_health v "
+        "LEFT JOIN sleep s USING (date) LEFT JOIN hrv h USING (date) LEFT JOIN v_readiness_daily r USING (date) "
+        "WHERE v.date BETWEEN ? AND ? ORDER BY v.date", (start, end)))
 
 
 def sleep(conn, start, end) -> list[dict]:
@@ -212,7 +215,7 @@ def intensity(conn, weeks: int, today: date) -> dict:
     power zone where the watch measured power, and training stress; per session, how hard it was."""
     start = today - timedelta(weeks=weeks)
     monday = (start - timedelta(days=start.weekday())).isoformat()
-    limits = analysis.thresholds(conn)
+    limits = analysis.Thresholds(conn)
     hr_zones = ", ".join(f"a.hr_z{i}_s AS z{i}" for i in range(6))
     power_zones = ", ".join(f"json_extract(a.raw, '$.powerTimeInZone_{i}') AS p{i}" for i in range(6))
     groups: dict[tuple[str, str], dict] = {}
@@ -234,7 +237,7 @@ def intensity(conn, weeks: int, today: date) -> dict:
             scale = 0.001 if r["source"] == "export" else 1  # the export counts milliseconds
             g["with_power"] += 1
             g["power"] = [a + (p or 0) * scale for a, p in zip(g["power"], power)]
-        stress = analysis.session_stress(r["duration_s"], r["avg_hr"], r["np"], limits.get(r["sport"]))
+        stress = analysis.session_stress(r["duration_s"], r["avg_hr"], r["np"], limits.at(r["sport"], r["date"]))
         if stress:
             g["tss"] += stress["tss"]
             g["with_tss"] += 1
@@ -255,13 +258,15 @@ def intensity(conn, weeks: int, today: date) -> dict:
             row.update(tss=g["tss"], sessions_with_tss=g["with_tss"])
         out.append(row)
     return {"weeks": out, "sessions": sessions[-SESSIONS_SHOWN:],
-            "thresholds": {s: {k: v for k, v in t.items() if k in ("ftp_w", "lthr", "hr_zones")}
-                           for s, t in limits.items()},
+            "thresholds": {s: {k: v for k, v in t.items() if k in ("ftp_w", "lthr", "hr_zones", "owner_set")}
+                           for s in limits.sports if (t := limits.at(s))},
             "zones": "zone_minutes and power_zone_minutes = minutes in Garmin's zones 0..5 (0 is below zone 1); "
                      "low = 0-2, moderate = 3, high = 4-5",
             "stress": "tss: an hour at threshold scores 100. From normalized power against FTP "
                       "(intensity_factor) where both exist, else heart rate against lactate-threshold heart rate "
-                      "(threshold_hr_pct, average heart rate as a share of it). Rated against today's thresholds"}
+                      "(threshold_hr_pct, average heart rate as a share of it). Each session is rated against the "
+                    "threshold in force on its day: the owner's latest set from then (owner_set dates them), else "
+                    "Garmin's zones as they are now"}
 
 
 def fitness(conn) -> dict:
@@ -292,6 +297,9 @@ def fitness(conn) -> dict:
                                    "ORDER BY date DESC LIMIT 1"),
         "upcoming_events": rows(conn.execute("SELECT date, name, type, race, primary_event FROM events "
                                              "WHERE date >= date('now') ORDER BY date LIMIT 5")),
+        # What intensity and training stress rate against today: the owner's own, else Garmin's zones.
+        "thresholds_in_force": thresholds.listing(conn)["in_force"],
+        "records": records(conn),
     }
 
 

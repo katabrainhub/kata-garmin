@@ -275,6 +275,51 @@ class ThresholdTests(StoreCase):
         self.assertEqual(analysis.activity_stress(self.conn, 2)["against"], {"ftp_w": 300, "lthr": 165})
 
 
+class OwnerThresholdTests(ThresholdTests):
+    """Thresholds the owner sets: from their date on, ahead of Garmin's zones."""
+
+    def test_a_threshold_applies_from_its_date(self):
+        from kata_garmin import thresholds
+        thresholds.add(self.conn, "ftp", "run", 330, "2025-11-18", "20-minute test", date(2025, 11, 21))
+        out = queries.intensity(self.conn, 1, date(2025, 11, 21))
+        by_id = {x["activity_id"]: x for x in out["sessions"]}
+        self.assertEqual(by_id[1]["intensity_factor"], 1.0, "the day before: Garmin's 300 W")
+        self.assertEqual(by_id[2]["intensity_factor"], round(300 / 330, 2), "from the test on: 330 W")
+        self.assertEqual(out["thresholds"]["run"]["owner_set"], {"ftp_w": "2025-11-18"})
+        self.assertEqual(analysis.activity_stress(self.conn, 1)["against"]["ftp_w"], 300)
+
+    def test_an_owner_threshold_heart_rate_where_garmin_has_none(self):
+        from kata_garmin import thresholds
+        self.conn.execute("DELETE FROM zones WHERE kind = 'hr'")
+        thresholds.add(self.conn, "lthr", "bike", 160, "2025-11-01", None, date(2025, 11, 21))
+        t = analysis.Thresholds(self.conn).at("bike", "2025-11-19")
+        self.assertEqual(t["lthr"], 160)
+        self.assertIn("resting_hr", t, "resting and max come from the owner's own data")
+
+    def test_values_are_checked_and_listed(self):
+        from kata_garmin import thresholds
+        today = date(2025, 11, 21)
+        for args in (("ftp", "swim", 200), ("css", "run", 90), ("ftp", "bike", 5000), ("vo2", "run", 50)):
+            with self.assertRaises(ValueError, msg=args):
+                thresholds.add(self.conn, *args, None, None, today)
+        with self.assertRaises(ValueError):
+            thresholds.add(self.conn, "ftp", "bike", 250, "2025-12-31", None, today)
+        row = thresholds.add(self.conn, "css", "swim", 95, None, "CSS test", today)
+        listed = thresholds.listing(self.conn)
+        self.assertEqual(listed["in_force"]["swim"]["css_s_per_100m"], 95)
+        self.assertEqual(listed["set_by_owner"][0]["note"], "CSS test")
+        self.assertEqual(thresholds.delete(self.conn, row["threshold_id"])["kind"], "css")
+        self.assertIn("thresholds_in_force", queries.fitness(self.conn))
+        self.assertIn("records", queries.fitness(self.conn))
+
+    def test_the_tool_records_one(self):
+        from kata_garmin import mcp
+        args = cli.parser().parse_args(mcp._threshold_argv(
+            {"action": "set", "kind": "lthr", "sport": "run", "value": 170, "note": "-chosen by the owner"}))
+        self.assertEqual((args.kind, args.sport, args.value, args.note), ("lthr", "run", 170.0, "-chosen by the owner"))
+        self.assertEqual(mcp._threshold_argv({"action": "delete", "threshold_id": 4}), ["threshold", "delete", "4"])
+
+
 class InsightsTests(StoreCase):
     """Signals that line up, and patterns over weeks, on synthetic days."""
 
@@ -406,6 +451,12 @@ class GoalTests(StoreCase):
         self.assertEqual(self.goals.listing(self.conn, self.TODAY)["calendar_suggestions"], [], "now a goal")
         plan = queries.plan(self.conn, 14, 14, self.TODAY)
         self.assertEqual(plan["goals"][0]["name"], "City Marathon")
+
+    def test_the_plan_week(self):
+        g = self.goals.add(self.conn, {"name": "70.3", "date": "2026-05-09", "start": "2025-12-08"}, self.TODAY)
+        self.assertEqual((g["plan_weeks"], "plan_week" in g), (22, False), "before the plan starts, no week yet")
+        g = self.goals.listing(self.conn, date(2025, 12, 17))["goals"][0]
+        self.assertEqual((g["plan_week"], g["plan_weeks"]), (2, 22))
 
     def test_bad_values_are_refused(self):
         for fields in ({"name": ""}, {"name": "x", "date": "05/03/2026"}, {"name": "x", "priority": "D"},
@@ -710,6 +761,18 @@ class MigrationTests(StoreCase):
                 self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], store.SCHEMA_VERSION)
                 conn.close()
         self.conn = store.connect(self.db)
+
+    def test_a_schema_8_store_gains_the_goal_start(self):
+        self.conn.close()
+        raw = sqlite3.connect(self.db)
+        raw.execute("ALTER TABLE goals DROP COLUMN start")
+        raw.execute("DROP TABLE thresholds")
+        raw.execute("PRAGMA user_version = 8")
+        raw.commit()
+        raw.close()
+        self.conn = store.connect(self.db)
+        self.assertIn("start", store.columns(self.conn, "goals"))
+        self.assertIn("kind", store.columns(self.conn, "thresholds"))
 
 
 class ExportExtrasTests(StoreCase):
@@ -1084,6 +1147,13 @@ class HardeningTests(StoreCase):
             self.assertEqual(code, 1, name)
             self.assertIn(problem, json.loads(text)["error"], name)
         self.assertFalse((self.root.parent / "escape.png").exists())
+
+    def test_folded_tools(self):
+        from kata_garmin import mcp
+        names = set(mcp.TOOLS)
+        self.assertTrue({"threshold", "goal", "daily", "fitness", "sql"} <= names)
+        self.assertFalse({"sleep", "hrv", "readiness", "records", "schema"} & names, "folded into others")
+        self.assertEqual(mcp.TOOLS["sql"][3]({}), ["schema"], "sql without a statement lists the tables")
 
     def test_tools_say_what_they_write(self):
         from kata_garmin import mcp

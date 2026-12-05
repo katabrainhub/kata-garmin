@@ -9,6 +9,7 @@
   "homepage": "https://github.com/katabrainhub/kata-garmin",
   "repository": "https://github.com/katabrainhub/kata-garmin",
   "license": "MIT",
+  "icon": "./assets/icon.png",
   "keywords": [
     "garmin",
     "training",
@@ -27,5 +28,15 @@
       "sensitive": true,
       "required": false
     }
+  },
+  "network": {
+    "hosts": [
+      "personal.connectapi.garmin.com",
+      "pypi.org",
+      "files.pythonhosted.org",
+      "github.com",
+      "objects.githubusercontent.com",
+      "release-assets.githubusercontent.com"
+    ]
   }
 }

@@ -36,6 +36,8 @@
     "brandColor": "#1D4ED8",
     "websiteURL": "https://github.com/katabrainhub/kata-garmin",
     "privacyPolicyURL": "https://github.com/katabrainhub/kata-garmin/blob/main/PRIVACY.md",
-    "termsOfServiceURL": "https://github.com/katabrainhub/kata-garmin/blob/main/LICENSE"
+    "termsOfServiceURL": "https://github.com/katabrainhub/kata-garmin/blob/main/LICENSE",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png"
   }
 }

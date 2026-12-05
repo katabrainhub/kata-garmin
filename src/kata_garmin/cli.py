@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from . import (__version__, analysis, build, keys, backup, charts, config, detail, fit, goals, importer, insights,
-               monitor, queries, store, sync)
+               monitor, queries, store, sync, thresholds)
 
 DAYS_DEFAULT = 14
 
@@ -150,6 +150,7 @@ def parser() -> argparse.ArgumentParser:
         sp.add_argument("--priority", help="A (the season's main goal), B or C")
         sp.add_argument("--target", help='e.g. "sub 3:30", "3 runs a week"')
         sp.add_argument("--notes", help='free text; "brain: <page>" points an agent to the plan behind it')
+        sp.add_argument("--start", help="when the plan for it begins, YYYY-MM-DD (gives the plan's week)")
 
     ga = gsub.add_parser("add", help="a new goal: a name, or --event to start from a calendar event")
     ga.add_argument("name", nargs="?")
@@ -161,6 +162,16 @@ def parser() -> argparse.ArgumentParser:
     goal_fields(gs)
     for action, text in (("done", "mark it reached"), ("drop", "mark it given up"), ("delete", "remove it")):
         gsub.add_parser(action, help=text).add_argument("goal_id", type=int)
+    sub.add_parser("thresholds", help="the thresholds in force per sport, the owner's own and Garmin's")
+    th = sub.add_parser("threshold", help="record a threshold the owner tested or chose (only on their word)")
+    tsub = th.add_subparsers(dest="action", required=True)
+    ts = tsub.add_parser("set", help="ftp (W), lthr (bpm) or css (s/100 m) for a sport, from a date")
+    ts.add_argument("kind", choices=("ftp", "lthr", "css"))
+    ts.add_argument("sport", choices=("run", "bike", "swim"))
+    ts.add_argument("value", type=float)
+    ts.add_argument("--date", help="from when it applies, YYYY-MM-DD; default today")
+    ts.add_argument("--note", help='e.g. "20-minute test"')
+    tsub.add_parser("delete", help="remove one (garmin thresholds lists them)").add_argument("threshold_id", type=int)
     sg = sub.add_parser("signals", help="recovery signals against their baselines; an alert when they line up")
     sg.add_argument("--days", type=int, default=3, help="days to check, ending --to (default 3)")
     sg.add_argument("--to", dest="end")
@@ -344,6 +355,16 @@ def main(argv=None) -> int:
                 result = {"stored_in": stored, **result}
             emit(result, fmt)
             return 0 if result["ok"] else 1
+        if args.command == "thresholds":
+            emit(thresholds.listing(conn), fmt)
+            return 0
+        if args.command == "threshold":
+            if args.action == "set":
+                result = thresholds.add(conn, args.kind, args.sport, args.value, args.date, args.note, today)
+            else:
+                result = thresholds.delete(conn, args.threshold_id)
+            emit(result, fmt)
+            return 0
         if args.command == "goals":
             emit(goals.listing(conn, today, closed=args.all), fmt)
             return 0
