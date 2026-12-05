@@ -18,7 +18,7 @@ from . import store
 SPORTS = ("run", "bike", "swim", "triathlon", "other")
 PRIORITIES = ("A", "B", "C")  # A: the season's main goal
 STATUSES = ("active", "done", "dropped")
-FIELDS = ("name", "date", "sport", "priority", "target", "notes")
+FIELDS = ("name", "date", "sport", "priority", "target", "notes", "start")  # start: when its plan begins
 LIMITS = {"name": 120, "target": 200, "notes": 2000}
 BRAIN = re.compile(r"\bbrain:\s*([^\s;,]+)", re.IGNORECASE)
 
@@ -31,7 +31,7 @@ def _clean(fields: dict) -> dict:
         value = str(fields[key]).strip()
         if key in LIMITS and len(value) > LIMITS[key]:
             raise ValueError(f"{key} is longer than {LIMITS[key]} characters")
-        if key == "date" and value:
+        if key in ("date", "start") and value:
             date.fromisoformat(value)  # YYYY-MM-DD, or ValueError
         if key == "sport" and value and value not in SPORTS:
             raise ValueError(f"sport is one of {', '.join(SPORTS)}")
@@ -56,6 +56,11 @@ def _shown(goal: dict, today: date) -> dict:
         days = (date.fromisoformat(goal["date"]) - today).days
         out["days_to_go"] = days
         out["weeks_to_go"] = round(days / 7, 1)
+        if goal.get("start"):  # which week of its plan this is, to read against the plan's own table
+            start = date.fromisoformat(goal["start"])
+            out["plan_weeks"] = -(-(date.fromisoformat(goal["date"]) - start).days // 7)
+            if start <= today:
+                out["plan_week"] = (today - start).days // 7 + 1
     ref = BRAIN.search(goal.get("notes") or "")
     if ref:
         out["brain_page"] = ref.group(1)
@@ -86,8 +91,8 @@ def add(conn, fields: dict, today: date, event_id: int | None = None) -> dict:
         raise ValueError("a goal needs a name")
     now = store.utcnow()
     cur = conn.execute(
-        "INSERT INTO goals (name, date, sport, priority, target, notes, status, event_id, created_at, updated_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)",
+        "INSERT INTO goals (name, date, sport, priority, target, notes, start, status, event_id, created_at, "
+        "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)",
         (*(values.get(k) for k in FIELDS), event_id, now, now))
     conn.commit()
     return _shown(_row(conn, cur.lastrowid), today)

@@ -15,7 +15,7 @@ from urllib.parse import quote
 
 from . import __version__
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 _COMMON = "source TEXT NOT NULL, fetched_at TEXT NOT NULL, raw TEXT NOT NULL"
 
@@ -268,7 +268,21 @@ CREATE TABLE IF NOT EXISTS goals (
   notes TEXT,
   status TEXT NOT NULL DEFAULT 'active',  -- active, done, dropped
   event_id INTEGER,          -- the Garmin calendar event it came from
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+  start TEXT                 -- when the plan for it starts (schema 9)
+);
+
+-- Thresholds the owner tested or chose (schema 9): each from its date on,
+-- ahead of Garmin's zones, so sessions are rated against the threshold of
+-- their time. Garmin's power zones and FTP come only with exports.
+CREATE TABLE IF NOT EXISTS thresholds (
+  threshold_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL,        -- ftp (W), lthr (bpm), css (seconds per 100 m)
+  sport TEXT NOT NULL,       -- run, bike, swim
+  value REAL NOT NULL,
+  date TEXT NOT NULL,        -- from when it applies
+  note TEXT,
+  created_at TEXT NOT NULL
 );
 
 -- The structured workout an activity followed (the API knows it; few
@@ -494,7 +508,9 @@ def _check_version(conn: sqlite3.Connection, path: Path) -> int:
 # (table, column, declaration). New tables need no entry: SCHEMA creates
 # what is missing. A store already created at that version has the column,
 # so each step checks first.
-MIGRATIONS: dict[int, list[tuple[str, str, str]]] = {}
+MIGRATIONS: dict[int, list[tuple[str, str, str]]] = {
+    9: [("goals", "start", "TEXT")],
+}
 
 # Tables a schema version brings that an export fills. A store upgraded to
 # that version, which has imported an export before, loads them from the

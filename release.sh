@@ -6,8 +6,8 @@
 #
 # 1. Checks: on main, nothing uncommitted, level with origin, VERSION (X.Y.Z)
 #    newer than the package's.
-# 2. Sets VERSION in the package, both plugin manifests and the README's
-#    install line, and runs the tests. With a denylist (one extended regex
+# 2. Sets VERSION in the package, both plugin manifests (and a README install
+#    line that pins one), and runs the tests. With a denylist (one extended regex
 #    per line), refuses a match in the files changed since the last release,
 #    naming the file and line but not the text.
 # 3. Commits "Release VERSION" (--trailer adds a last paragraph) on a branch
@@ -74,7 +74,8 @@ def swap(path, a, b):
         sys.exit(f"release: {path} lacks {a!r}")
     open(path, "w").write(text.replace(a, b))
 swap("src/kata_garmin/__init__.py", f'__version__ = "{old}"', f'__version__ = "{new}"')
-swap("README.md", f"kata-garmin@v{old}", f"kata-garmin@v{new}")
+if f"kata-garmin@v{old}" in open("README.md").read():  # a version pinned in an install line, if any
+    swap("README.md", f"kata-garmin@v{old}", f"kata-garmin@v{new}")
 for path in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
     data = json.load(open(path))
     data["version"] = new

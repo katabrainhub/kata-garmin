@@ -1,7 +1,10 @@
 # Commands
 
 The CLI is `garmin` (`bin/garmin` in a checkout or a plugin's folder). The
-MCP tools are the same commands; their names and options match.
+MCP tools are the same commands under the same names, with a few folded
+together to keep the tool list short: `daily` covers `sleep`, `hrv` and
+`readiness`; `fitness` covers `records` and the thresholds in force; `plan`
+covers `goals`; `sql` without a statement covers `schema`.
 
 | Command | Answers |
 |---|---|
@@ -15,14 +18,16 @@ MCP tools are the same commands; their names and options match.
 | `load [--weeks N]` | Weekly volume per sport, acute and chronic load and their ratio |
 | `plan [--back N] [--ahead N]` | Your goals, scheduled workouts against what was done, workouts followed, and calendar events |
 | `goals [--all]` | Your goals, with weeks to go, and calendar events that could become one |
-| `goal add NAME\|--event ID [--date D] [--sport S] [--priority A\|B\|C] [--target T] [--notes N]`, `goal set ID ...`, `goal done\|drop\|delete ID` | Set the goals the coach judges against. Notes are free text; `brain: <page>` in them points an agent with a memory skill (KataBrain's, for example) to the page with the plan behind the goal. Each store keeps its own goals |
+| `goal add NAME\|--event ID [--date D] [--sport S] [--priority A\|B\|C] [--target T] [--notes N] [--start D]`, `goal set ID ...`, `goal done\|drop\|delete ID` | Set the goals the coach judges against. Notes are free text; `brain: <page>` in them points an agent with a memory skill (KataBrain's, for example) to the page with the plan behind the goal. Each store keeps its own goals |
+| `thresholds` | The thresholds in force per sport (yours first, from their date on, else Garmin's zones), every one you set, and Garmin's own |
+| `threshold set ftp\|lthr\|css run\|bike\|swim VALUE [--date D] [--note N]`, `threshold delete ID` | Record a threshold you tested or chose (FTP in W, threshold heart rate in bpm, CSS in seconds per 100 m). Sessions from its date on are rated against it |
 | `signals [--days N]` | Each morning's recovery signals (resting HR, HRV, breathing, overnight stress, sleep score) against their baselines: watch when two kinds are off, alert when three line up |
 | `patterns KIND [--weeks N]` | `sleep_timing`, `stress_by_hour`, `recovery` (the nights after hard days) or `heat_drift` (drift against heat acclimation) |
 | `nutrition [--days N]` | Food and drink logged in Garmin Connect against goals, and Garmin's sweat-loss estimate per session |
 | `intensity [--weeks N]` | Per week and sport: minutes per heart-rate zone and the low/moderate/high split, minutes per power zone, training stress. Per session: intensity factor (power against FTP) or share of threshold heart rate, and training stress; an hour at threshold scores 100, against today's thresholds |
 | `trends METRIC [--weeks N]` | One metric per week against its 60-day baseline |
 | `chart PRESET [--days N] [--theme dark\|light] [--format png\|svg\|html\|spec]` | A dashboard-style chart: `kpis`, `pmc`, `sleep`, `body-battery`, `hrv`, `body-battery-curve` (`--hours N`), `day` and `night` (`--to DATE`), `activity` (`--id N`), `power-curve` and `run-curve` (`--compare-days N`), `weekly-volume` (`--compare-days N`), `fitness-trend` |
-| `fitness` | VO2max, race predictions, training status, heart-rate and power zones with FTP, fitness age, heat and altitude acclimation, upcoming events |
+| `fitness` | VO2max, race predictions, training status, heart-rate and power zones with FTP, the thresholds in force, fitness age, heat and altitude acclimation, upcoming events, personal records |
 | `records` | Personal records |
 | `sql "SELECT ..."` | Any read-only query (`schema` lists the tables) |
 | `mcp` | The commands as an MCP server over stdio (see below) |

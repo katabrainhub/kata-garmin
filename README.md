@@ -35,7 +35,7 @@ other MCP clients.
 | Claude Code | `/plugin install kata-garmin --marketplace katabrainhub/kata-garmin` |
 | Claude Desktop, Cowork | Download `kata-garmin-<version>.mcpb` from [Releases](https://github.com/katabrainhub/kata-garmin/releases) and open it |
 | Codex | `codex plugin marketplace add katabrainhub/kata-garmin`, then `codex plugin add kata-garmin@kata-garmin` |
-| OpenClaw | `openclaw plugins install git:github.com/katabrainhub/kata-garmin@v0.9.2` |
+| OpenClaw | `openclaw plugins install kata-garmin --marketplace katabrainhub/kata-garmin --accept-capabilities` |
 | A terminal | `./install.sh cli ~/.local/bin/garmin` from a checkout |
 
 Claude Code and Desktop ask for the API key and keep it in the system

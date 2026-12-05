@@ -12,7 +12,6 @@ DATA. Use the garmin-data and garmin-coach skills, and call these garmin tools (
 - trends (metric resting_hr, weeks 13)
 - patterns (kind recovery)
 - patterns (kind sleep_timing)
-- records
 If a tool fails, say so in one line and use what you have.
 
 GOALS. `plan` lists the owner's goals with weeks to go; the A goal sets the phase. When a goal has a `brain_page` and you have a memory skill (for example `get` or `query`), read that page first, and look up the previous block reviews there. Do not add or change goals in this job.

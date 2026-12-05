@@ -80,13 +80,23 @@ WINDOW_FLAGS = {"days": "--days", "from": "--from", "to": "--to"}
 def _goal_argv(a: dict) -> list:
     """`goal` as the command takes it; text as --flag=value, so a value starting with - stays a value."""
     action = a["action"]
-    names = {"date": "--date", "sport": "--sport", "priority": "--priority", "target": "--target", "notes": "--notes"}
+    names = {"date": "--date", "sport": "--sport", "priority": "--priority", "target": "--target", "notes": "--notes",
+             "start": "--start"}
     names.update({"event_id": "--event"} if action == "add" else {"name": "--name"})
     flags = [f"{flag}={a[key]}" for key, flag in names.items() if a.get(key) is not None] \
         if action in ("add", "set") else []
     if action == "add":
         return ["goal", "add", *flags, *(["--", a["name"]] if a.get("name") else [])]
     return ["goal", action, *flags, str(a.get("goal_id", ""))]
+
+
+def _threshold_argv(a: dict) -> list:
+    if a["action"] == "delete":
+        return ["threshold", "delete", str(a.get("threshold_id", ""))]
+    flags = [f"--{key}={a[key]}" for key in ("date", "note") if a.get(key) is not None]
+    return ["threshold", "set", *flags, "--", str(a.get("kind", "")), str(a.get("sport", "")), str(a.get("value", ""))]
+
+
 ACTIVITY = {"activity_id": _int("from activities")}
 
 # name: (description, properties, required, argv from the arguments). Kept
@@ -115,9 +125,6 @@ TOOLS = {
                                                                     "to": "--to"})]),
     "daily": ("Per day: steps, resting HR, stress, Body Battery, sleep, HRV, readiness.",
               _window(14), [], lambda a: ["daily", *_flags(a, WINDOW_FLAGS)]),
-    "sleep": ("Per night: duration, stages, score.", _window(14), [], lambda a: ["sleep", *_flags(a, WINDOW_FLAGS)]),
-    "hrv": ("Overnight HRV with its baseline and status.", _window(14), [],
-            lambda a: ["hrv", *_flags(a, WINDOW_FLAGS)]),
     "day": ("One day through the hours: heart rate, stress, Body Battery, respiration.",
             {"date": _date("default today"), "every": _int("minutes per row, a multiple of 5, default 15", 5)}, [],
             lambda a: ["day", *([a["date"]] if a.get("date") else []), *_flags(a, {"every": "--every"})]),
@@ -136,7 +143,7 @@ TOOLS = {
              {"action": {"type": "string", "enum": ["add", "set", "done", "drop", "delete"]}, "goal_id": _int(),
               "name": {"type": "string"}, "date": _date(), "sport": {"type": "string", "enum": list(goals.SPORTS)},
               "priority": {"type": "string", "enum": list(goals.PRIORITIES)}, "target": {"type": "string"},
-              "notes": {"type": "string"}, "event_id": _int()},
+              "notes": {"type": "string"}, "start": _date(), "event_id": _int()},
              ["action"], lambda a: _goal_argv(a)),
     "signals": ("Recovery signals against baseline: watch or alert only when they line up.",
                 {"days": _int("default 3"), "to": _date("YYYY-MM-DD")}, [],
@@ -150,9 +157,15 @@ TOOLS = {
                 "weeks": _int("default 26"),
                 "to": _date("YYYY-MM-DD")}, ["metric"],
                lambda a: ["trends", a["metric"], *_flags(a, {"weeks": "--weeks", "to": "--to"})]),
-    "fitness": ("VO2max, race predictions, training status, zones and FTP, fitness age, heat acclimation, "
-                "events.", {}, [], lambda a: ["fitness"]),
-    "records": ("Personal records.", {}, [], lambda a: ["records"]),
+    "fitness": ("VO2max, race predictions, training status, zones, thresholds in force, fitness age, heat "
+                "acclimation, events, records.", {}, [], lambda a: ["fitness"]),
+    "threshold": ("Record a threshold the owner tested or chose, on their word: set (kind, sport, value, date) or "
+                  "delete.",
+                  {"action": {"type": "string", "enum": ["set", "delete"]},
+                   "kind": {"type": "string", "enum": ["ftp", "lthr", "css"]},
+                   "sport": {"type": "string", "enum": ["run", "bike", "swim"]}, "value": {"type": "number"},
+                   "date": _date(), "note": {"type": "string"}, "threshold_id": _int()},
+                  ["action"], lambda a: _threshold_argv(a)),
     "chart": ("A ready-made chart, as an image (presets: see the charts skill).",
               {"preset": {"type": "string", "enum": sorted(charts.PRESETS)}, "days": _int("window length"),
                "hours": _int("body-battery-curve"), "activity_id": _int("activity preset"),
@@ -166,9 +179,9 @@ TOOLS = {
     "render": ("Any other chart: a Vega-Lite v5 spec, inline data, no config; house style, as an image.",
                {"spec": {"type": "object"}, "name": {"type": "string", "pattern": r"^[A-Za-z0-9_-]{1,60}$"},
                 "theme": {"type": "string", "enum": sorted(charts.THEMES)}}, ["spec"], None),
-    "schema": ("The store's tables and columns, for sql.", {}, [], lambda a: ["schema"]),
-    "sql": ("One read-only SELECT, up to 500 rows.", {"statement": {"type": "string"}, "limit": _int("default 500")},
-            ["statement"], lambda a: ["sql", a["statement"], *_flags(a, {"limit": "--limit"})]),
+    "sql": ("One read-only SELECT, up to 500 rows; with no statement, the tables and columns.",
+            {"statement": {"type": "string"}, "limit": _int("default 500")}, [],
+            lambda a: ["sql", a["statement"], *_flags(a, {"limit": "--limit"})] if a.get("statement") else ["schema"]),
 }
 
 
@@ -177,9 +190,9 @@ TOOLS = {
 ANNOTATIONS = {
     "chart": {"readOnlyHint": False, "destructiveHint": False},  # writes the image into the charts folder
     "render": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
-    "schema": {"readOnlyHint": True, "openWorldHint": False},
     "sql": {"readOnlyHint": True, "openWorldHint": False},
     "goal": {"readOnlyHint": False, "openWorldHint": False},  # delete is destructive
+    "threshold": {"readOnlyHint": False, "openWorldHint": False},
 }
 CHART_NAME = re.compile(r"^[A-Za-z0-9_-]{1,60}$")
 
@@ -301,7 +314,7 @@ PROMPTS = {
                          "it makes the point faster, then give me the answer first, the evidence, and at most two "
                          "suggestions."),
     "readiness": ("Should I train hard today? Recovery signals against my baseline",
-                  [], lambda a: "Should I train hard today? Check last night (night, sleep, hrv), the last days "
+                  [], lambda a: "Should I train hard today? Check last night (night, daily), the last days "
                                 "(daily, trends resting_hr and hrv) and my recent load, against my own baseline, "
                                 "and answer in a few sentences with the evidence."),
 }

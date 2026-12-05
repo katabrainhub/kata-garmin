@@ -78,6 +78,26 @@ its steps and targets (`activity` shows them) with the laps. A `phrase` such
 as BASE or TEMPO marks Garmin's daily suggestion: it suggests, it is not the
 owner's plan.
 
+**Against the plan in the memory** (when the A goal has a `brain_page`):
+
+- Read the page, and find this week in its table: `plan_week` of
+  `plan_weeks` from `plan` (the goal's `start` gives it). Without a `start`,
+  match the week by date and offer to set it (`goal set` with `start`).
+- Compare per sport what the week planned (hours, sessions, the long
+  session, key workouts) with what was done (`load` weekly volume,
+  `activities`, `intensity`). Say what matched, what was missed or swapped,
+  and whether the difference matters for the phase, without judging.
+- Retests the plan schedules this week or next (FTP, CSS, a threshold run):
+  name them. After one, ask for the result and record it with `threshold`
+  (its date is the test's), so later sessions are rated against it.
+- Never edit the plan page unless the owner asks; suggest changes instead.
+
+**Thresholds** (`fitness` `thresholds_in_force`, `intensity` `thresholds`):
+the owner's own (`owner_set` gives the date) come first, from their date on;
+otherwise Garmin's zones. When a plan page uses a different threshold than
+the one in force, say so and use the one in force. Garmin's FTP comes only
+with exports, so a retest reaches the store through `threshold`.
+
 **Intensity distribution** (`intensity`, 4 weeks):
 
 - Low = zones 0–2, moderate = zone 3, high = zones 4–5, per week and sport.
@@ -108,7 +128,7 @@ owner's plan.
   replace it: use load for the acute:chronic picture, stress for how hard
   single sessions and weeks were against the owner's thresholds.
 
-**Recovery** (`daily`, `hrv`, `sleep`, `trends resting_hr|hrv|sleep_hours`):
+**Recovery** (`daily`, `night`, `trends resting_hr|hrv|sleep_hours`):
 
 - **HRV:** last night against `weekly_avg` and the baseline (`status`
   BALANCED, UNBALANCED or LOW).
@@ -229,7 +249,8 @@ with dates.
   - the load ratio, and the intensity split;
   - key sessions, and any new records;
   - the recovery trend over the week, and any signals that lined up;
-  - against goals, what went well and what didn't;
+  - against goals, what went well and what didn't; with a plan in the
+    memory, this week against the plan's week, and retests coming up;
   - **one or two** focuses for next week.
 - **Monthly block review:**
   - four-week totals and trends per sport;

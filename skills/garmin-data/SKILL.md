@@ -42,23 +42,21 @@ training status up to date (`export.why` says how old the last one is).
 | `laps` (`activity_id`) | Its laps, and for pool swims every length (time, strokes, stroke type) |
 | `samples` (`activity_id`, `every` 30) | The workout over time, averaged per 30 s: heart rate, speed and pace, power, cadence, altitude |
 | `curves` (`kind` power or run; `days` 90, `compare_days`) | Best efforts in a window: power for 5 s to 60 min, or fastest times from 400 m to the marathon, with the activity and date of each |
-| `daily` (`days` 14, or `from`/`to`) | Per day: steps, resting HR, stress, Body Battery, sleep, HRV, and from exports Garmin's readiness score with its feedback and recovery time |
+| `daily` (`days` 14, or `from`/`to`) | Per day: steps, resting HR, stress, Body Battery; the night before it (sleep time, score, stages, awake minutes, feedback, breathing, overnight stress, SpO2); overnight HRV with its baseline band and status; from exports Garmin's readiness score with its feedback and recovery time |
 | `day` (`date`, `every` 15) | One day through the hours: heart rate, stress, Body Battery and respiration per 15 minutes (5 to 240), with the day's summary (heart-rate range, minutes per stress level, Body Battery high and low) |
 | `night` (`date`) | One night, dated by the morning it ended: its sleep stages minute by minute, minutes per stage, and HRV readings every 5 minutes, beside the sleep and HRV summary |
-| `sleep`, `hrv` (`days` 14) | Nights in detail; overnight HRV with its baseline and status |
 | `plan` (`back` 14, `ahead` 14) | The owner's goals (`goals`: name, date, sport, priority A/B/C, target, notes, days and weeks to go, and `brain_page` when the notes name one), Garmin calendar events that are not goals yet (`calendar_suggestions`, with `event_id`), scheduled workouts around today with each past one beside what was done, the sessions that followed a structured workout (`workouts_followed`), and calendar events |
-| `goal` (`action`, ...) | Changes the goals, only on the owner's word: `add` (a `name`, or an `event_id` from `plan`, with `date`, `sport`, `priority`, `target`, `notes`), `set` (`goal_id` and the fields to change), `done`, `drop`, `delete` |
+| `goal` (`action`, ...) | Changes the goals, only on the owner's word: `add` (a `name`, or an `event_id` from `plan`, with `date`, `sport`, `priority`, `target`, `notes`), `set` (`goal_id` and the fields to change), `done`, `drop`, `delete` `start` is when the plan for it begins, so `plan` gives `plan_week` of `plan_weeks` |
 | `load` (`weeks` 8) | Weekly volume per sport, and acute/chronic load and their ratio |
 | `intensity` (`weeks` 4) | Per week and sport: minutes per heart-rate zone and the low/moderate/high split, minutes per power zone (runs with power), training stress (`tss`). Per session (the last 60): `intensity_factor` (power against FTP) or `threshold_hr_pct` (average heart rate against threshold heart rate), and `tss`. `thresholds` names the FTP and threshold heart rate used per sport |
 | `trends` (`metric`, `weeks` 26) | One metric per week, its latest value and 60-day baseline |
 | `signals` (`days` 3) | Per morning: resting HR, HRV, breathing rate, overnight stress and sleep score against their 60-day baselines, which are `off`, and a `level`: `clear`, `watch` (two kinds off) or `alert` (three or more, with breathing among them or the day before already off). HRV and overnight stress count as one kind. `context` gives training load; `reading` says whether load explains it |
 | `patterns` (`kind`, `weeks`) | Patterns over weeks. `sleep_timing` (8): bedtime and wake time with their spread in minutes, weekdays against weekends (`social_jetlag_min`), per week, and the sleep score with a regular bedtime against an irregular one. `stress_by_hour` (8): all-day stress per hour, weekdays and weekends, and per weekday. `recovery` (26): the nights after hard, easy and rest days (HRV, resting HR, sleep score, morning Body Battery) against the 28 days before, one and two nights on. `heat_drift` (104): heart-rate drift in runs and rides of 40 minutes or more by heat acclimation band and by month, with their correlation |
+| `threshold` (`action`, ...) | Records a threshold the owner tested or chose, only on their word: `set` (`kind` ftp in W, lthr in bpm or css in seconds per 100 m; `sport`; `value`; `date` it applies from, default today; `note`) or `delete` (`threshold_id`). From its date on it rates sessions ahead of Garmin's zones |
 | `nutrition` (`days` 7) | Per day, food logged in Garmin Connect or an app linked to it (calories, carbs, protein, fat, each meal, against goals) and drink (intake, goal, Garmin's sweat-loss estimate); per session, Garmin's sweat-loss estimate. Only what was logged |
 | `chart` (`preset`, ...) and `render` (`spec`) | A chart image: a ready-made preset, or any Vega-Lite spec. See the charts skill |
-| `fitness` | VO2max, race predictions, training status, thresholds, heart-rate and power zones with FTP, fitness age, heat and altitude acclimation, upcoming events |
-| `records` | Personal records |
-| `schema` | Tables and columns, before writing `sql` |
-| `sql` (`statement`) | Anything else: read-only, one statement, up to 500 rows |
+| `fitness` | VO2max, race predictions, training status, heart-rate and power zones with FTP, the thresholds in force per sport (`thresholds_in_force`: the owner's own with the date they set it, `owner_set`, else Garmin's), fitness age, heat and altitude acclimation, upcoming events, personal records |
+| `sql` (`statement`) | Anything else: read-only, one statement, up to 500 rows. Without a statement: the tables and their columns |
 
 `trends` metrics (the tool takes one of these names): `resting_hr`, `hrv`, `sleep_hours`, `sleep_score`,
 `sleep_respiration`, `stress`, `body_battery_high`, `steps`, `readiness`, `vo2max_running`,
@@ -147,7 +145,8 @@ calendar dates (`YYYY-MM-DD`).
 | `activity_workouts` | The structured workout an activity followed: `name`, `sport`, `phrase` (Garmin's label for a suggested workout), `steps` (JSON). From the API, as activities sync, back one year |
 | `workouts`, `scheduled_workouts` | The owner's workout library (`name`, `sport`, `steps`) and when each is scheduled (`date`). Exports only, so as of the last export |
 | `events` | Calendar events: `date`, `name`, `type`, `race`, `primary_event` (the owner's main goal), `training_event` |
-| `goals` | The owner's goals: `goal_id`, `name`, `date`, `sport`, `priority`, `target`, `notes`, `status` (active, done, dropped), `event_id`. Set by the owner only; no import touches them |
+| `thresholds` | The owner's own: `kind` (ftp, lthr, css), `sport`, `value`, `date` from which it applies, `note` |
+| `goals` | The owner's goals: `goal_id`, `name`, `date`, `sport`, `priority`, `target`, `notes`, `status` (active, done, dropped), `event_id`. Set by the owner only; no import touches them `start` (when its plan begins) |
 | `hydration` | Per day: `intake_ml` (empty when nothing was logged), `goal_ml`, `activity_intake_ml`, `sweat_loss_ml` (Garmin's estimate). From exports and the API |
 | `nutrition` | Per day logged: `kcal`, `carbs_g`, `protein_g`, `fat_g`, their goals (`goal_*`, adjusted for activity), `meals` (JSON). From the API, fetched when `nutrition` asks |
 | `fitness_age` | Per date: `fitness_age`, `chronological_age`, and from exports the ages reachable by healthy weight or activity. Kept current from the API |
