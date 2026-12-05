@@ -35,6 +35,14 @@ Garmin Personal API key (optional, kept in the system keychain).
   store as kata-garmin's other installs on the machine.
 - **Updates:** open the next version's file, then restart Desktop. macOS
   only so far.
+- **Check a download** before opening it: each release's `.mcpb` comes with
+  signed build provenance, showing it was built by this repository's release
+  workflow from the tagged commit, and with its SHA-256:
+
+  ```sh
+  gh attestation verify kata-garmin-<version>.mcpb --repo katabrainhub/kata-garmin
+  shasum -a 256 -c kata-garmin-<version>.mcpb.sha256
+  ```
 
 **Or a config entry,** with a Python 3.11 or later already on the machine.
 Quit Desktop, then:
