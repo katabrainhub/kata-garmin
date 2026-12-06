@@ -196,6 +196,10 @@ def parser() -> argparse.ArgumentParser:
                     help="ignored by week-report and season-report, which write a PNG card, a PDF and an HTML page")
     ch.add_argument("--out", help="output file; default <charts_dir>/<preset>-<date>.<format>")
     ch.add_argument("--scale", type=float, default=2, help="PNG pixel scale (default 2)")
+    dash = sub.add_parser("dashboard", help="a live dashboard in your browser, served on this machine only "
+                                            "(Ctrl-C stops it)")
+    dash.add_argument("--port", type=int, help="default 8787, else any free one")
+    dash.add_argument("--no-open", action="store_true", help="print the link without opening a browser")
     th = sub.add_parser("chart-theme", help="print the house chart style as a Vega-Lite config")
     th.add_argument("theme", choices=sorted(charts.THEMES))
     q = sub.add_parser("sql", help="a read-only SELECT against the store")
@@ -265,6 +269,11 @@ def main(argv=None) -> int:
                             f"garmin restore {file} --yes")
             emit(backup.restore(cfg, file), fmt)
             return 0
+        if args.command == "dashboard":
+            if not cfg.store.exists():
+                return fail("the store does not exist yet", "garmin import <export>")
+            from . import dashboard
+            return dashboard.serve(cfg, args.port, not args.no_open, args.offline)
         if args.command == "sql":
             if not cfg.store.exists():
                 return fail("the store does not exist yet", "garmin import <export>")
@@ -405,17 +414,7 @@ def main(argv=None) -> int:
                 act = conn.execute("SELECT * FROM activities WHERE activity_id = ?", (args.activity_id,)).fetchone()
                 if not act:
                     return fail(f"no activity {args.activity_id} in the store", "garmin activities --days 30")
-                data = detail.original(cfg, conn, args.activity_id, lambda: sync.client(cfg, conn, "activities"))
-                messages = fit.decode(data)
-                points = fit.samples(messages)
-                span = points[-1]["t"] if points else 0
-                every = max(10, int(round(span / 200 / 10)) * 10)  # about 200 points across the chart
-                spec = charts.activity(dict(act), detail.series(points, every, act["sport"]),
-                                       fit.laps(messages), args.theme)
-            elif args.preset in ("power-curve", "run-curve"):
-                kind = "power" if args.preset == "power-curve" else "run_time"
-                spec = charts.curve(detail.curves(conn, kind, args.days or charts.PRESETS[args.preset][1], end,
-                                                  args.compare_days or 365), args.theme)
+                spec = detail.chart(cfg, conn, dict(act), lambda: sync.client(cfg, conn, "activities"), args.theme)
             else:
                 spec = charts.build(conn, args.preset, args.days, end, args.theme, args.hours, args.compare_days)
             ext = {"spec": "vl.json"}.get(args.chart_format, args.chart_format)

@@ -249,6 +249,9 @@ with dates.
   owner asks for a report, rather than composing one. In a chat, send the card
   and attach the PDF; offer the season report in monthly reviews and when
   the owner asks how the season is going.
+- **Dashboard:** to explore on a laptop (any window, each workout in
+  detail), the owner runs `garmin dashboard` in a terminal. It serves on
+  their machine only; an agent elsewhere cannot open it for them.
 - **Weekly review (end of the week):**
   - volume per sport against the previous 4 weeks;
   - the load ratio, and the intensity split;

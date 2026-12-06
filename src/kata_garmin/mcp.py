@@ -38,6 +38,8 @@ image: show it with one or two sentences on what it shows.
 - Asked for a report on the week or the season, call `report` rather than \
 composing one: show its card, then give the PDF (for a phone) and the HTML \
 page (for a laptop) it saved.
+- For a live dashboard to explore in a browser, the owner runs \
+`garmin dashboard` in a terminal on their own machine.
 - Goals: `plan` lists the owner's goals. When one has a `brain_page` and you \
 can read a memory (KataBrain, for example), read that page before planning \
 or judging progress, and say so; when one has none, search the memory for \

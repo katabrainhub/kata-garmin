@@ -31,7 +31,9 @@ sends nothing to its authors.
 - **Your agent's model provider.** When an agent (Claude, Codex, OpenClaw's
   model) uses kata-garmin's tools, what the tools return becomes part of
   that conversation and reaches the provider, under its own terms.
-- **Nothing else.** No analytics, telemetry or crash reports.
+- **Nothing else.** No analytics, telemetry or crash reports. The
+  dashboard (`garmin dashboard`) is served to your own browser on this
+  machine, and its page loads nothing from elsewhere.
 
 ## Your control
 
