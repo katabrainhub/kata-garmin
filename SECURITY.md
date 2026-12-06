@@ -18,6 +18,8 @@ API key. Reports are welcome about anything that could:
 - let a tool call (for example a chart spec, or an input crafted to reach
   the agent) write outside kata-garmin's folders, read local files or
   reach the network;
+- let a web page, another machine or another user of this one read the
+  dashboard that `garmin dashboard` serves;
 - make the downloads `garmin setup` performs install something other than
   the pinned, hash-checked files.
 

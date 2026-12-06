@@ -147,6 +147,16 @@ def original(cfg, conn, activity_id: int, client_factory) -> bytes:
     return download(cfg, client, activity_id).read_bytes()
 
 
+def chart(cfg, conn, act: dict, client_factory, theme: str) -> dict:
+    """A workout's chart, from its original file (downloaded once if this machine lacks it)."""
+    from . import charts
+    messages = fit.decode(original(cfg, conn, act["activity_id"], client_factory))
+    points = fit.samples(messages)
+    span = points[-1]["t"] if points else 0
+    every = max(10, int(round(span / 200 / 10)) * 10)  # about 200 points across the chart
+    return charts.activity(act, series(points, every, act["sport"]), fit.laps(messages), theme)
+
+
 def series(points: list[dict], every: int, sport: str | None) -> list[dict]:
     """Samples averaged over `every` seconds, with pace for runs."""
     buckets: dict[int, list[dict]] = {}

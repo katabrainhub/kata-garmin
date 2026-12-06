@@ -110,7 +110,9 @@ Then:
 `bin/garmin` runs from a checkout or from a plugin's folder.
 `./install.sh cli ~/.local/bin/garmin` installs the CLI as one file, with
 Garmin's FIT SDK beside it; `./install.sh skills DIR` copies the skills for
-an agent without plugin support (it also needs `garmin mcp`).
+an agent without plugin support (it also needs `garmin mcp`). The live
+dashboard, `garmin dashboard`, runs from this command: Claude Desktop's
+extension does not install one.
 
 ## With KataBrain
 

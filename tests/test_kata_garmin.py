@@ -7,6 +7,7 @@ local fake of the Personal API answering with its response shapes.
 import contextlib
 import io
 import json
+import http.client
 import re
 import os
 import sqlite3
@@ -636,6 +637,105 @@ esac
         self.assertIn("plan week 2 of 16", report["subtitle"][0])
         report = reports.season(self.conn, 70, date(2025, 11, 22), "light")
         self.assertEqual(report["summary"]["weeks"], 10)
+
+
+class DashboardTests(StoreCase):
+    """The live dashboard: on this machine only, for the browser holding its link."""
+
+    def setUp(self):
+        super().setUp()
+        importer.run(self.conn, self.export)
+        self.conn.commit()
+        fake = self.root / "fake-vl-convert"
+        fake.write_text("""#!/bin/sh
+case "$1" in
+  vl2html) printf '<script type="text/javascript">window.vegaEmbed = 1;</script>'\\
+'<script type="text/javascript">vegaEmbed();</script>' > "$5" ;;
+  *) printf 'PNGDATA' > "$5" ;;
+esac
+""")
+        fake.chmod(0o755)
+        env = {"GARMIN_STORE": str(self.db), "GARMIN_TIMEZONE": "UTC", "GARMIN_RENDERER": str(fake),
+               "GARMIN_CHARTS_DIR": str(self.root / "charts"), "GARMIN_ENV_FILE": ""}
+        self.saved = {k: os.environ.get(k) for k in [*env, *config.KEY_VARS]}
+        os.environ.update(env)
+        for k in config.KEY_VARS:
+            os.environ.pop(k, None)
+        from kata_garmin import dashboard
+        self.app = dashboard.Dashboard(config.load(), offline=True)
+        self.server = self.app.bind(0)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.host = f"127.0.0.1:{self.server.server_port}"
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        for k, v in self.saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        super().tearDown()
+
+    def get(self, path, cookie=None, host=None, method="GET"):
+        c = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=30)
+        c.request(method, path, headers={"Host": host or self.host, **({"Cookie": cookie} if cookie else {})})
+        r = c.getresponse()
+        body = r.read()
+        c.close()
+        return r.status, r, body
+
+    def signed_in(self):
+        return self.get(f"/?token={self.app.token}")[1].getheader("Set-Cookie").split(";")[0]
+
+    def test_only_this_machine_and_the_browser_with_the_link(self):
+        self.assertEqual(self.server.server_address[0], "127.0.0.1")
+        self.assertEqual(self.get("/")[0], 403, "no link, no page")
+        self.assertEqual(self.get("/api/chart?preset=pmc")[0], 403)
+        self.assertEqual(self.get("/?token=nope")[0], 403)
+        self.assertEqual(self.get(f"/?token={self.app.token}", host="rebound.example")[0], 403, "DNS rebinding")
+        status, r, _ = self.get(f"/?token={self.app.token}")
+        self.assertEqual((status, r.getheader("Location")), (303, "/"), "the token leaves the address bar")
+        self.assertIn("HttpOnly", r.getheader("Set-Cookie"))
+        self.assertIn("SameSite=Strict", r.getheader("Set-Cookie"))
+        cookie = r.getheader("Set-Cookie").split(";")[0]
+        status, r, body = self.get("/", cookie)
+        self.assertEqual(status, 200)
+        policy = r.getheader("Content-Security-Policy")
+        self.assertIn("script-src 'self';", policy)
+        self.assertNotIn("unsafe-eval", policy, "the library draws with its interpreter")
+        self.assertNotRegex(body.decode(), r'(src|href)="(https?:)?//', "nothing loaded from elsewhere")
+        self.assertEqual(r.getheader("Cache-Control"), "no-store")
+        self.assertEqual(self.get("/", cookie, host="rebound.example")[0], 403)
+
+    def test_charts_and_workouts_come_from_the_store(self):
+        cookie = self.signed_in()
+        status, _, body = self.get("/api/chart?preset=pmc&days=28&to=2025-11-22&theme=light", cookie)
+        self.assertEqual(status, 200, body)
+        out = json.loads(body)
+        self.assertTrue(out["spec"])
+        self.assertIn("activities", out["as_of"])
+        week = json.loads(self.get("/api/week?to=2025-11-22", cookie)[2])
+        self.assertEqual(week["summary"]["sessions"], {"run": 1, "bike": 1})
+        rows = json.loads(self.get("/api/activities?days=30&to=2025-11-30", cookie)[2])["activities"]
+        self.assertLessEqual({"run", "bike"}, {r["sport"] for r in rows})
+        runs = json.loads(self.get("/api/activities?days=30&to=2025-11-30&sport=run", cookie)[2])["activities"]
+        self.assertEqual({r["sport"] for r in runs}, {"run"})
+        status, _, body = self.get("/vega.js", cookie)
+        self.assertEqual(status, 200)
+        self.assertIn(b"vegaEmbed", body, "the renderer's own library, served from here")
+
+    def test_it_refuses_what_it_does_not_offer(self):
+        cookie = self.signed_in()
+        for path in ("/api/chart?preset=week-report", "/api/chart?preset=pmc&days=0", "/api/chart?preset=pmc&days=x",
+                     "/api/chart?preset=pmc&to=soon", "/api/chart?preset=pmc&theme=neon",
+                     "/api/activities?sport=chess", "/api/activity"):
+            status, _, body = self.get(path, cookie)
+            self.assertEqual(status, 400, path)
+            self.assertIn("error", json.loads(body))
+        self.assertEqual(self.get("/api/activity?id=999", cookie)[0], 404)
+        self.assertEqual(self.get("/../store.db", cookie)[0], 404)
+        self.assertEqual(self.get("/api/chart?preset=pmc", cookie, method="POST")[0], 501, "read-only")
 
 
 class WorkoutDetailTests(StoreCase):

@@ -30,6 +30,7 @@ covers `goals`; `sql` without a statement covers `schema`.
 | `fitness` | VO2max, race predictions, training status, heart-rate and power zones with FTP, the thresholds in force, fitness age, heat and altitude acclimation, upcoming events, personal records |
 | `records` | Personal records |
 | `sql "SELECT ..."` | Any read-only query (`schema` lists the tables) |
+| `dashboard [--port N] [--no-open]` | A live dashboard in your browser, served on this machine only (see below) |
 | `mcp` | The commands as an MCP server over stdio (see below) |
 | `import PATH`, `import-fit [PATH]`, `import-monitoring [PATH]`, `sync [--dataset X]`, `auth` | Loading and refreshing: `import` does all of it (snapshot, summaries, workout detail, all-day data); `import-fit` and `import-monitoring` rerun one part |
 
@@ -49,6 +50,28 @@ and it bundles its font, so it needs no system fonts:
 The `charts` skill gives agents the same house style for any other data,
 with no drawing code: they hand a Vega-Lite spec to the `render` tool, which
 returns the image. `garmin chart-theme dark|light` prints the theme.
+
+## The dashboard
+
+`garmin dashboard` serves a dashboard to your browser and opens it. Ctrl-C
+stops it.
+
+- **Views:** an overview (the week's card, the load and recovery gauges,
+  the load chart), training, recovery, fitness, workouts and a single day.
+  You choose the window and the end date.
+- **Workouts:** a table of the window's workouts, filtered by sport. Choose
+  one to see it over time: heart rate with pace or power, laps and
+  elevation.
+- **Live:** each view refreshes its data from the API first, as the
+  commands do (`--offline` never calls it), and the page redraws every ten
+  minutes while it is in view.
+- **On this machine only:**
+  - it listens on 127.0.0.1, by default port 8787;
+  - it answers only the browser that opened its link, which carries a
+    token made at start;
+  - the page runs only its own scripts and loads nothing from elsewhere.
+  To see it from another machine, use an SSH tunnel rather than exposing
+  the port.
 
 ## The MCP server
 

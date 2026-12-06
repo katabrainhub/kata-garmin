@@ -819,6 +819,10 @@ def build(conn, preset: str, days: int | None, end: date, theme: str, hours: int
         return body_battery_curve(conn, hours or PRESETS[preset][1], end, theme)
     if preset in ("day", "night"):
         return (day if preset == "day" else night)(conn, end, theme)
+    if preset in ("power-curve", "run-curve"):
+        from . import detail
+        kind = "power" if preset == "power-curve" else "run_time"
+        return curve(detail.curves(conn, kind, days or PRESETS[preset][1], end, compare_days or 365), theme)
     return BUILDERS[preset](conn, days or PRESETS[preset][1], end, theme)
 
 
