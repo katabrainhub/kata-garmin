@@ -19,6 +19,4 @@ GOALS. `plan` lists the owner's goals with weeks to go; the A goal sets the phas
 
 FORMAT. garmin-coach's "Monthly block review": four-week totals and trends per sport, fitness markers, consistency and recovery over the block, progress toward goals, and what to change in the next block.
 
-MEMORY. After writing the review, if you have a memory skill for saving (for example `capture`), save its summary and conclusions (no tables, no raw data) as "Training block <YYYY-MM>".
-
 REPORT. Attach the season report's card (the report tool's image) and its PDF (the `pdf` path in the result) to your message. Never copy them into your workspace.
