@@ -26,7 +26,7 @@ covers `goals`; `sql` without a statement covers `schema`.
 | `nutrition [--days N]` | Food and drink logged in Garmin Connect against goals, and Garmin's sweat-loss estimate per session |
 | `intensity [--weeks N]` | Per week and sport: minutes per heart-rate zone and the low/moderate/high split, minutes per power zone, training stress. Per session: intensity factor (power against FTP) or share of threshold heart rate, and training stress; an hour at threshold scores 100, against today's thresholds |
 | `trends METRIC [--weeks N]` | One metric per week against its 60-day baseline |
-| `chart PRESET [--days N] [--theme dark\|light] [--format png\|svg\|html\|spec]` | A dashboard-style chart: `kpis`, `pmc`, `sleep`, `body-battery`, `hrv`, `body-battery-curve` (`--hours N`), `day` and `night` (`--to DATE`), `activity` (`--id N`), `power-curve` and `run-curve` (`--compare-days N`), `weekly-volume` (`--compare-days N`), `fitness-trend` |
+| `chart PRESET [--days N] [--theme dark\|light] [--format png\|svg\|html\|spec]` | A dashboard-style chart: `kpis`, `pmc`, `sleep`, `body-battery`, `hrv`, `body-battery-curve` (`--hours N`), `day` and `night` (`--to DATE`), `activity` (`--id N`), `power-curve` and `run-curve` (`--compare-days N`), `weekly-volume` (`--compare-days N`), `fitness-trend`, and two reports, `week-report` and `season-report`, each written as a PNG card, a PDF and an HTML page |
 | `fitness` | VO2max, race predictions, training status, heart-rate and power zones with FTP, the thresholds in force, fitness age, heat and altitude acclimation, upcoming events, personal records |
 | `records` | Personal records |
 | `sql "SELECT ..."` | Any read-only query (`schema` lists the tables) |

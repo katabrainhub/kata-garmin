@@ -48,6 +48,9 @@ PRESETS = {
     "weekly-volume": ("Hours per sport per week, with sessions; --compare-days adds the earlier period's average",
                       84),
     "fitness-trend": ("VO2max (running, cycling) as recorded, gaps left visible, and race predictions", 365),
+    "week-report": ("The week as a report: a PNG card for a chat, a PDF for a phone, an HTML page for a laptop", 7),
+    "season-report": ("The season so far as a report (from the A goal's plan start, else 26 weeks): card, PDF and "
+                      "HTML", 0),
 }
 
 # Which data sets each preset reads (for refresh-on-read).
@@ -55,7 +58,9 @@ NEEDS = {"kpis": ("activities", "daily", "sleep"), "pmc": ("activities",), "slee
          "body-battery": ("daily",), "hrv": ("hrv", "daily"), "body-battery-curve": ("body_battery",),
          "activity": (), "power-curve": ("activities",), "run-curve": ("activities",),
          "day": ("intraday", "body_battery", "night"), "night": ("night", "sleep", "hrv", "intraday"),
-         "weekly-volume": ("activities",), "fitness-trend": ("vo2max",)}
+         "weekly-volume": ("activities",), "fitness-trend": ("vo2max",),
+         "week-report": ("activities", "daily", "sleep", "hrv"),
+         "season-report": ("activities", "daily", "sleep", "hrv", "vo2max")}
 
 
 def config(theme: str) -> dict:
@@ -828,7 +833,7 @@ def render(spec: dict, out: Path, fmt: str, renderer: str | None, font_dir: str 
         return spec_path
     if not renderer or not Path(renderer).exists():
         raise FileNotFoundError("no chart renderer: the owner runs `garmin setup --renderer` once")
-    command = {"png": "vl2png", "svg": "vl2svg", "html": "vl2html"}[fmt]
+    command = {"png": "vl2png", "svg": "vl2svg", "html": "vl2html", "pdf": "vl2pdf"}[fmt]
     args = [renderer, command, "--input", str(spec_path), "--output", str(out)]
     if fmt == "png":
         args += ["--scale", f"{scale:g}"]

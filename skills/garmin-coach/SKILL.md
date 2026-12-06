@@ -244,6 +244,10 @@ with dates.
   - readiness if available;
   - yesterday's training;
   - **one** suggestion for today (go, go easy, or rest), and why.
+- **Reports:** a `week-report` or `season-report` chart gives a card (the
+  image), a PDF of every section and an HTML page. In a chat, send the card
+  and attach the PDF; offer the season report in monthly reviews and when
+  the owner asks how the season is going.
 - **Weekly review (end of the week):**
   - volume per sport against the previous 4 weeks;
   - the load ratio, and the intensity split;

@@ -77,7 +77,9 @@ so `setup` downloads it; installing it accepts Garmin's FIT Protocol License.
   a 60-day baseline, `patterns` over weeks, fitness markers, records.
 - **Goals:** races and targets you set (`goal`), with weeks to go; a note
   can point an agent to a plan kept in a memory such as KataBrain.
-- **Charts:** dashboard presets, and any other chart from a Vega-Lite spec.
+- **Charts and reports:** dashboard presets; a week or season report as a
+  card for a chat, a PDF for a phone and an HTML page for a laptop; and any
+  other chart from a Vega-Lite spec.
 
 Every command and option: [docs/commands.md](docs/commands.md). How the data
 is imported, kept and backed up, and the settings: [docs/data.md](docs/data.md).
