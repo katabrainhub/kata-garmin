@@ -1,7 +1,7 @@
 Weekly training review, for the end of the week. In English, Telegram-friendly: short lines, no tables, under 2,000 characters.
 
 DATA. Use the garmin-data and garmin-coach skills, and call these garmin tools (each refreshes from Garmin by itself):
-- chart (preset week-report)
+- report (period week)
 - plan (back 7, ahead 7)
 - load (weeks 5)
 - intensity (weeks 4)
@@ -19,4 +19,4 @@ FORMAT. garmin-coach's "Weekly review": volume per sport against the previous fo
 
 MEMORY. After writing the review, if you have a memory skill for saving (for example `capture`), save its summary and conclusions (no tables, no raw data) as "Training week <ISO year-week>".
 
-REPORT. Attach the week-report card (the chart tool's image) and its PDF (the `pdf` path in the result) to your message. Never copy them into your workspace.
+REPORT. Attach the week report's card (the report tool's image) and its PDF (the `pdf` path in the result) to your message. Never copy them into your workspace.

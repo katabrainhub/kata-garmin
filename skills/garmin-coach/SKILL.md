@@ -244,8 +244,9 @@ with dates.
   - readiness if available;
   - yesterday's training;
   - **one** suggestion for today (go, go easy, or rest), and why.
-- **Reports:** a `week-report` or `season-report` chart gives a card (the
-  image), a PDF of every section and an HTML page. In a chat, send the card
+- **Reports:** the `report` tool (`period` week or season) gives a card
+  (the image), a PDF of every section and an HTML page. Use it whenever the
+  owner asks for a report, rather than composing one. In a chat, send the card
   and attach the PDF; offer the season report in monthly reviews and when
   the owner asks how the season is going.
 - **Weekly review (end of the week):**

@@ -1213,6 +1213,7 @@ class HardeningTests(StoreCase):
         from kata_garmin import mcp
         notes = {t["name"]: t["annotations"] for t in mcp.tool_list()}
         self.assertFalse(notes["chart"]["readOnlyHint"])
+        self.assertFalse(notes["report"]["readOnlyHint"])
         self.assertFalse(notes["render"]["destructiveHint"])
         self.assertTrue(notes["daily"]["readOnlyHint"])
         self.assertFalse(notes["sql"]["openWorldHint"])
@@ -1528,6 +1529,31 @@ class McpTests(StoreCase):
         image = result["content"][1]
         self.assertEqual((image["type"], image["mimeType"]), ("image", "image/png"))
         self.assertEqual(base64.b64decode(image["data"]), b"PNGDATA")
+
+    def test_a_report_has_its_own_tool(self):
+        import base64
+        from kata_garmin import mcp
+        self.assertIn("`report`", mcp.INSTRUCTIONS, "named where every client reads it, skills or not")
+        presets = mcp.TOOLS["chart"][1]["preset"]["enum"]
+        self.assertFalse({"week-report", "season-report"} & set(presets), "one way to a report")
+        self.assertEqual(mcp.TOOLS["report"][3]({"period": "season", "to": "2026-03-01"}),
+                         ["chart", "season-report", "--to", "2026-03-01"])
+        fake = self.root / "fake-report-renderer"
+        fake.write_text("""#!/bin/sh
+case "$1" in
+  vl2svg) printf '<svg width="860" height="300"><rect/></svg>' > "$5" ;;
+  vl2html) printf '<script type="text/javascript">window.vegaEmbed = 1;</script>' > "$5" ;;
+  *) printf 'PNGDATA' > "$5" ;;
+esac
+""")
+        fake.chmod(0o755)
+        os.environ["GARMIN_RENDERER"] = str(fake)
+        result = self.rpc("tools/call", {"name": "report", "arguments": {"period": "week", "to": "2025-11-22"}})["result"]
+        self.assertFalse(result["isError"], result)
+        out = json.loads(result["content"][0]["text"])
+        self.assertTrue(out["chart"].endswith("week-report-2025-11-22-card.png"))
+        self.assertTrue(out["pdf"].endswith(".pdf") and out["html"].endswith(".html"))
+        self.assertEqual(base64.b64decode(result["content"][1]["data"]), b"PNGDATA", "the card, as the image")
 
     def test_render_draws_a_spec_in_the_house_style(self):
         import base64

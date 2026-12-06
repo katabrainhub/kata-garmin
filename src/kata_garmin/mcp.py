@@ -21,7 +21,7 @@ import sys
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from . import __version__, analysis, charts, goals, insights
+from . import __version__, analysis, charts, goals, insights, reports
 
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 
@@ -35,6 +35,9 @@ how current the data is when it matters.
 - Quote dates and numbers from the output; never estimate a value you can read.
 - `chart` (ready-made presets) and `render` (any Vega-Lite spec) return an \
 image: show it with one or two sentences on what it shows.
+- Asked for a report on the week or the season, call `report` rather than \
+composing one: show its card, then give the PDF (for a phone) and the HTML \
+page (for a laptop) it saved.
 - Goals: `plan` lists the owner's goals. When one has a `brain_page` and you \
 can read a memory (KataBrain, for example), read that page before planning \
 or judging progress, and say so; when one has none, search the memory for \
@@ -135,10 +138,11 @@ TOOLS = {
              lambda a: ["plan", *_flags(a, {"back": "--back", "ahead": "--ahead"})]),
     "load": ("Weekly volume per sport, acute and chronic load.", {"weeks": _int("default 8")}, [],
              lambda a: ["load", *_flags(a, {"weeks": "--weeks"})]),
-    "intensity": ("Per week and sport: minutes per HR and power zone, TSS; per session, intensity vs FTP or "
+    "intensity": ("Per week and sport: minutes per HR/power zone, TSS; per session, intensity vs FTP or "
                   "threshold HR.", {"weeks": _int("default 4")}, [],
                   lambda a: ["intensity", *_flags(a, {"weeks": "--weeks"})]),
-    "nutrition": ("Food and drink logged in Garmin Connect, against goals; sweat loss per session.", _window(7), [], lambda a: ["nutrition", *_flags(a, WINDOW_FLAGS)]),
+    "nutrition": ("Logged food and drink against goals; sweat loss per session.", _window(7), [],
+                  lambda a: ["nutrition", *_flags(a, WINDOW_FLAGS)]),
     "goal": ("Change goals, on the owner's word only: add (name or event_id), set, done, drop, delete.",
              {"action": {"type": "string", "enum": ["add", "set", "done", "drop", "delete"]}, "goal_id": _int(),
               "name": {"type": "string"}, "date": _date(), "sport": {"type": "string", "enum": list(goals.SPORTS)},
@@ -159,15 +163,18 @@ TOOLS = {
                lambda a: ["trends", a["metric"], *_flags(a, {"weeks": "--weeks", "to": "--to"})]),
     "fitness": ("VO2max, race predictions, training status, zones, thresholds in force, fitness age, heat "
                 "acclimation, events, records.", {}, [], lambda a: ["fitness"]),
-    "threshold": ("Record a threshold the owner tested or chose, on their word: set (kind, sport, value, date) or "
-                  "delete.",
+    "threshold": ("Record a threshold the owner tested or chose, on their word: set or delete.",
                   {"action": {"type": "string", "enum": ["set", "delete"]},
                    "kind": {"type": "string", "enum": ["ftp", "lthr", "css"]},
                    "sport": {"type": "string", "enum": ["run", "bike", "swim"]}, "value": {"type": "number"},
                    "date": _date(), "note": {"type": "string"}, "threshold_id": _int()},
                   ["action"], lambda a: _threshold_argv(a)),
-    "chart": ("A ready-made chart, as an image (presets: see the charts skill).",
-              {"preset": {"type": "string", "enum": sorted(charts.PRESETS)}, "days": _int("window length"),
+    "report": ("A week or season report: a summary card as the image, plus PDF and HTML versions.",
+               {"period": {"type": "string", "enum": ["week", "season"]}, "to": _date()}, ["period"],
+               lambda a: ["chart", f"{a['period']}-report", *_flags(a, {"to": "--to"})]),
+    "chart": ("A ready-made chart, as an image.",
+              {"preset": {"type": "string", "enum": sorted(set(charts.PRESETS) - set(reports.REPORTS))},
+               "days": _int("window length"),
                "hours": _int("body-battery-curve"), "activity_id": _int("activity preset"),
                "compare_days": _int("curves, weekly-volume"), "to": _date("YYYY-MM-DD, default today"),
                "theme": {"type": "string", "enum": sorted(charts.THEMES)}}, ["preset"],
@@ -189,6 +196,7 @@ TOOLS = {
 # The reading tools refresh the store from Garmin first: a cache of the owner's own data, so still read-only.
 ANNOTATIONS = {
     "chart": {"readOnlyHint": False, "destructiveHint": False},  # writes the image into the charts folder
+    "report": {"readOnlyHint": False, "destructiveHint": False},
     "render": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
     "sql": {"readOnlyHint": True, "openWorldHint": False},
     "goal": {"readOnlyHint": False, "openWorldHint": False},  # delete is destructive
@@ -277,7 +285,7 @@ def call_tool(name: str, args: dict) -> dict:
         return {"content": [{"type": "text", "text": json.dumps({"error": problem})}], "isError": True}
     code, text = render_spec(args) if name == "render" else run_cli(argv(args))
     content = [{"type": "text", "text": text}]
-    if name in ("chart", "render") and code == 0:
+    if name in ("chart", "render", "report") and code == 0:
         try:
             path = Path(json.loads(text)["chart"])
             content.append({"type": "image", "mimeType": "image/png",
