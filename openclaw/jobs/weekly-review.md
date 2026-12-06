@@ -17,6 +17,4 @@ GOALS. `plan` lists the owner's goals with weeks to go. When a goal has a `brain
 
 FORMAT. garmin-coach's "Weekly review": volume per sport against the previous four weeks, the load ratio and the intensity split, key sessions and new records, the recovery trend, against goals, and one or two focuses for next week.
 
-MEMORY. After writing the review, if you have a memory skill for saving (for example `capture`), save its summary and conclusions (no tables, no raw data) as "Training week <ISO year-week>".
-
 REPORT. Attach the week report's card (the report tool's image) and its PDF (the `pdf` path in the result) to your message. Never copy them into your workspace.
