@@ -1,6 +1,6 @@
 """kata-garmin: a local store of your Garmin data, and the commands agents use to read it."""
 
-__version__ = "0.12.0"
+__version__ = "0.12.1"
 
 
 def build() -> str:
