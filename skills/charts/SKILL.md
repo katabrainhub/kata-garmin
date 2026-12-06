@@ -26,6 +26,8 @@ options below.
 | `run-curve` | Best pace for each distance, against the year before | 90 days |
 | `weekly-volume` | Hours per sport per week, sessions above each bar; `compare_days` adds the earlier period's weekly average as a dashed line | 84 days |
 | `fitness-trend` | VO2max (running, cycling) as recorded, gaps left visible, and Garmin's race predictions per distance | 365 days |
+| `week-report` | The week as a report, in three files: a PNG card (hours, sessions, training stress, sleep, HRV, signals; returned as the image), a PDF of every section, and an HTML page (charts pre-drawn, interactive where scripts run) | the 7 days to `to` |
+| `season-report` | The season so far, the same three files: volume, load and form, intensity, fitness, weekly recovery, thresholds set | from the A goal's plan start, else 26 weeks |
 
 **Options:** `days`, and `to` (YYYY-MM-DD) for a different window;
 `compare_days` for the curves and `weekly-volume`; `theme` light.
@@ -40,6 +42,15 @@ draws it in the house style and returns the image.
   Width 640–860, height 260–340.
 - **Options:** `name`, a short file name; `theme` light.
 - **Look at the image once,** fix only real problems, then send it.
+
+## Sending reports and charts
+
+- **In a chat, send the PNG** the tool returns; for a report, attach its PDF
+  too (the result gives `pdf`), which phones open as it is. Keep the HTML
+  page for a laptop: chat apps may refuse or not run HTML files.
+- **Never save a chart, a report or any health data into a folder that is
+  synced or committed,** such as an agent's workspace or a memory: the tools
+  already keep their files in kata-garmin's private charts folder.
 
 ## Rules
 

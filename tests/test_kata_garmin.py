@@ -7,6 +7,7 @@ local fake of the Personal API answering with its response shapes.
 import contextlib
 import io
 import json
+import re
 import os
 import sqlite3
 import stat
@@ -582,6 +583,59 @@ class ChartTests(StoreCase):
         with self.assertRaises(FileNotFoundError):
             charts.render(spec, out, "png", None)
         self.assertTrue(charts.render(spec, out, "spec", None).name.endswith(".vl.json"))
+
+
+class ReportTests(StoreCase):
+    """The week and season reports, drawn by a stand-in for the renderer."""
+
+    def setUp(self):
+        super().setUp()
+        importer.run(self.conn, self.export)
+        self.conn.commit()
+        fake = self.root / "fake-vl-convert"
+        fake.write_text("""#!/bin/sh
+# args: <command> --input SPEC --output OUT ...
+case "$1" in
+  vl2svg) printf '<?xml version="1.0"?><svg width="860" height="300"><defs><clipPath id="clip1"><rect/></clipPath>'\\
+'</defs><g clip-path="url(#clip1)"><rect/></g></svg>' > "$5" ;;
+  vl2html) printf '<html><head><script type="text/javascript">window.vegaEmbed = 1;</script></head>'\\
+'<body><script type="text/javascript">vegaEmbed();</script></body></html>' > "$5" ;;
+  *) cp "$3" "$5" ;;
+esac
+""")
+        fake.chmod(0o755)
+        from types import SimpleNamespace
+        self.cfg = SimpleNamespace(renderer=str(fake), font_dir=None, charts_dir=self.root / "charts")
+
+    def test_a_week_report_makes_a_card_a_pdf_and_a_page(self):
+        from kata_garmin import reports
+        files = reports.make(self.conn, self.cfg, "week-report", None, date(2025, 11, 22), "dark")
+        self.assertEqual([p.suffix for p in (files["png"], files["pdf"], files["html"])], [".png", ".pdf", ".html"])
+        self.assertEqual(files["summary"]["sessions"], {"run": 1, "bike": 1})
+        card = json.loads(files["png"].with_suffix(".vl.json").read_text())
+        self.assertNotEqual(files["png"].with_suffix(".vl.json"), files["pdf"].with_suffix(".vl.json"))
+        self.assertEqual(sum(len(row["hconcat"]) for row in card["vconcat"]), 6)
+        page = json.loads(files["pdf"].with_suffix(".vl.json").read_text())
+        self.assertEqual(page["resolve"]["scale"]["color"], "independent", "each section keeps its colours")
+        self.assertFalse([s for s in page["vconcat"] if "$schema" in s or "config" in s])
+        html = files["html"].read_text()
+        self.assertEqual(html.count("<section>"), 7)
+        self.assertIn('viewBox="0 0 860 300"', html, "pre-drawn, sized by the page")
+        self.assertIn("window.vegaEmbed", html, "redrawn interactive where scripts run")
+        ids = re.findall(r'\bid="([^"]+)"', html)
+        self.assertEqual(len(ids), len(set(ids)), "one page, so every chart's ids are its own")
+        self.assertIn('clip-path="url(#s1-clip1)"', html)
+        self.assertEqual(files["html"].stat().st_mode & 0o777, 0o600)
+
+    def test_a_season_report_starts_at_the_goal_plan(self):
+        from kata_garmin import goals, reports
+        goals.add(self.conn, {"name": "Race", "date": "2026-03-01", "priority": "A", "start": "2025-11-10"},
+                  date(2025, 11, 22))
+        report = reports.season(self.conn, None, date(2025, 11, 22), "dark")
+        self.assertEqual(report["summary"]["from"], "2025-10-26", "at least four weeks")
+        self.assertIn("plan week 2 of 16", report["subtitle"][0])
+        report = reports.season(self.conn, 70, date(2025, 11, 22), "light")
+        self.assertEqual(report["summary"]["weeks"], 10)
 
 
 class WorkoutDetailTests(StoreCase):

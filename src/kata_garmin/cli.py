@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from . import (__version__, analysis, build, keys, backup, charts, config, detail, fit, goals, importer, insights,
-               monitor, queries, store, sync, thresholds)
+               monitor, queries, reports, store, sync, thresholds)
 
 DAYS_DEFAULT = 14
 
@@ -192,7 +192,8 @@ def parser() -> argparse.ArgumentParser:
                     help="curve presets and weekly-volume: also the window of this many days before")
     ch.add_argument("--to", dest="end", help="last day, YYYY-MM-DD; default today")
     ch.add_argument("--theme", choices=sorted(charts.THEMES), default="dark")
-    ch.add_argument("--format", dest="chart_format", choices=("png", "svg", "html", "spec"), default="png")
+    ch.add_argument("--format", dest="chart_format", choices=("png", "svg", "html", "pdf", "spec"), default="png",
+                    help="ignored by week-report and season-report, which write a PNG card, a PDF and an HTML page")
     ch.add_argument("--out", help="output file; default <charts_dir>/<preset>-<date>.<format>")
     ch.add_argument("--scale", type=float, default=2, help="PNG pixel scale (default 2)")
     th = sub.add_parser("chart-theme", help="print the house chart style as a Vega-Lite config")
@@ -389,6 +390,15 @@ def main(argv=None) -> int:
         if args.command == "chart":
             end = date.fromisoformat(args.end) if args.end else today
             refreshed = {} if args.offline else sync.ensure(cfg, conn, charts.NEEDS[args.preset], end)
+            if args.preset in reports.REPORTS:
+                files = reports.make(conn, cfg, args.preset, args.days, end, args.theme)
+                result = {"chart": str(files["png"]), "pdf": str(files["pdf"]), "html": str(files["html"]),
+                          "format": "png", "preset": args.preset, "about": charts.PRESETS[args.preset][0],
+                          "summary": files["summary"], "as_of": queries.as_of(conn, charts.NEEDS[args.preset])}
+                if refreshed:
+                    result["refreshed"] = refreshed
+                emit(result, fmt)
+                return 0
             if args.preset == "activity":
                 if not args.activity_id:
                     return fail("the activity preset needs --id", "garmin activities --days 14")
